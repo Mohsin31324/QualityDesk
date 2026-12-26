@@ -11,8 +11,16 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.7'}
-      - run: gradle assembleRelease --no-daemon
+      - name: Build APK
+        run: |
+          if [ -z "$(find . -name settings.gradle)" ]; then
+            for z in *.zip; do [ -f "$z" ] && unzip -oq "$z"; done
+          fi
+          f=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$f" ]; then echo "Project files not found. Upload QualityDesk-source.zip to the repo."; exit 1; fi
+          gradle -p "$(dirname "$f")" assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: QualityDesk-APK
-          path: app/build/outputs/apk/release/*.apk
+          path: '**/build/outputs/apk/release/*.apk'
+          if-no-files-found: error
